@@ -87,6 +87,27 @@ Future<FakeHa> mount(
   return fake;
 }
 
+/// The card as [mount] has it, and a switch that takes it out of the tree -
+/// as the pager does with a page two swipes away.
+Future<(FakeHa, ValueNotifier<bool>)> mountRemovable(WidgetTester t) async {
+  // not disposed: the tree that listens outlives the test body
+  final shown = ValueNotifier(true);
+  final (fake, _) = await mountArdoise(
+    t,
+    house(),
+    (env) => ValueListenableBuilder<bool>(
+      valueListenable: shown,
+      builder: (context, on, _) => on
+          ? ArdoiseScope(
+              states: env.states,
+              child: ArdoiseFrame(child: ChauffageCard(config: config, env: env)),
+            )
+          : const SizedBox.shrink(),
+    ),
+  );
+  return (fake, shown);
+}
+
 Finder zone(String climate) => find.byKey(ValueKey('zone-$climate'));
 Finder inZone(String climate, String text) => find.descendant(of: zone(climate), matching: find.text(text));
 Finder plus(String climate) => find.byKey(Key('plus-$climate'));
@@ -256,6 +277,75 @@ void main() {
     expect(serviceCalls(fake), isEmpty);
     await t.pump(const Duration(milliseconds: 200));
     expect(serviceCalls(fake).single['service_data'], {'entity_id': salon, 'temperature': 20.5});
+  });
+
+  testWidgets('a reversal while the first request is in flight is still sent', (t) async {
+    final fake = await mount(t);
+    await burst(t, plus(salon), 2);
+    await t.pump(const Duration(seconds: 2));
+    expect(serviceCalls(fake).single['service_data'], {'entity_id': salon, 'temperature': 21.0});
+    // Tado has not confirmed - HA still says 20 - and the tenant goes back to 20
+    await burst(t, minus(salon), 2);
+    expect(inZone(salon, '20,0°'), findsOneWidget);
+    // HA says something else about the zone meanwhile, not its setpoint
+    (fake.states[salon]!['attributes'] as Map)['current_temperature'] = 19.7;
+    await changed(t, fake, salon);
+    expect(inZone(salon, '20,0°'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    expect(serviceCalls(fake), hasLength(2));
+    expect(serviceCalls(fake).last['service_data'], {'entity_id': salon, 'temperature': 20.0});
+    // the first request lands, then the second: 21 is never shown
+    await report(t, fake, salon, 21.0);
+    expect(inZone(salon, '20,0°'), findsOneWidget);
+    await report(t, fake, salon, 20.0);
+    expect(inZone(salon, '20,0°'), findsOneWidget);
+    await t.pump(const Duration(seconds: 16));
+    expect(inZone(salon, '20,0°'), findsOneWidget);
+    expect(serviceCalls(fake), hasLength(2));
+  });
+
+  testWidgets('a burst still waiting when the card goes is sent as it goes', (t) async {
+    final (fake, shown) = await mountRemovable(t);
+    await burst(t, plus(salon), 3);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(serviceCalls(fake), isEmpty);
+    shown.value = false;
+    await t.pump();
+    expect(find.byType(ChauffageCard), findsNothing);
+    expect(serviceCalls(fake).single['service_data'], {'entity_id': salon, 'temperature': 21.5});
+    // its 2 s went with it: no second request, no timer left
+    await t.pump(const Duration(seconds: 3));
+    expect(serviceCalls(fake), hasLength(1));
+  });
+
+  testWidgets('leaving with a reversal waiting on a request in flight sends it', (t) async {
+    final (fake, shown) = await mountRemovable(t);
+    await burst(t, plus(salon), 2);
+    await t.pump(const Duration(seconds: 2));
+    expect(serviceCalls(fake), hasLength(1));
+    await burst(t, minus(salon), 2);
+    shown.value = false;
+    await t.pump();
+    expect(serviceCalls(fake), hasLength(2));
+    expect(serviceCalls(fake).last['service_data'], {'entity_id': salon, 'temperature': 20.0});
+    await t.pump(const Duration(seconds: 16));
+    expect(serviceCalls(fake), hasLength(2));
+  });
+
+  testWidgets('leaving with nothing new for HA, or the flat emptied: nothing sent', (t) async {
+    final (fake, shown) = await mountRemovable(t);
+    // back to HA's 20 within the 2 s
+    await t.tap(plus(salon));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(minus(salon));
+    // and a burst the away automation overtakes
+    await burst(t, plus(chambre), 1);
+    fake.states[away]!['state'] = 'on';
+    await changed(t, fake, away);
+    shown.value = false;
+    await t.pump();
+    await t.pump(const Duration(seconds: 3));
+    expect(serviceCalls(fake), isEmpty);
   });
 
   testWidgets('zone off: « Arrêt », buttons inert, never a call', (t) async {

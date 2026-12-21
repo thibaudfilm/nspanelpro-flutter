@@ -93,6 +93,11 @@ class _Ask {
   /// The request for [value] has gone.
   bool sent = false;
 
+  /// The value of the last request that went, until HA reports it, it is
+  /// refused or its 15 s are up: while it is on its way, HA's setpoint is
+  /// not the one Tado will end on.
+  double? lastSent;
+
   /// The 2 s after the last touch; the 15 s after the request.
   Timer? wait, hold;
 
@@ -100,13 +105,21 @@ class _Ask {
   /// does not wipe the new value.
   int touches = 0;
 
-  /// HA's setpoint shown again.
+  /// HA's setpoint shown again, nothing waited for.
   void drop() {
     wait?.cancel();
     hold?.cancel();
     wait = hold = null;
-    value = null;
+    value = lastSent = null;
     sent = false;
+  }
+
+  /// Whether [v] is worth a request, HA saying [ha]: HA does not have it, or
+  /// another value is on its way and would land over it - 21 sent, then back
+  /// to 20 before Tado has confirmed, is a 20 to send though HA still says 20.
+  bool worthSending(double v, double ha) {
+    final inFlight = lastSent;
+    return !_same(ha, v) || (inFlight != null && !_same(inFlight, v));
   }
 }
 
@@ -126,8 +139,11 @@ class _Ask {
 /// It changes on screen at once, and goes to `climate.set_temperature` 2 s
 /// after the last finger left the page - a burst of touches is one request
 /// to Tado, and nothing goes while a finger is down. Nothing goes either when
-/// the value is HA's already. The value sent stays on screen until HA reports
-/// it, or for 15 s; a refused request shows HA's own at once.
+/// the value is HA's already, unless another value is still on its way to
+/// Tado (it would land over it). The value sent stays on screen until HA
+/// reports it, or for 15 s; a refused request shows HA's own at once. A burst
+/// still waiting when the page goes (two swipes away, HA turning the page)
+/// is sent as it goes, by the same rule.
 ///
 /// The buttons do nothing on a zone that is off (« Arrêt » in place of the
 /// setpoint: the page never turns the heating on), one HA gives no setpoint
@@ -203,9 +219,24 @@ class _ChauffageCardState extends State<ChauffageCard> {
 
   @override
   void dispose() {
+    _flush();
     _forget();
     _house?.removeListener(_onHouse);
     super.dispose();
+  }
+
+  /// The page is going with a burst still waiting: it goes now rather than
+  /// never - the tenant saw the new setpoint. Same rule as [_send]; nothing
+  /// to show any more, so no hold and no answer to wait for. Not on
+  /// [didUpdateWidget]: another house's connection is no place for it.
+  void _flush() {
+    final conn = widget.env.conn;
+    for (final MapEntry(key: id, value: ask) in _asks.entries) {
+      final v = ask.value;
+      final ha = _setpoint(_states.get(id));
+      if (v == null || ask.sent || !_settable(id) || ha == null || !ask.worthSending(v, ha)) continue;
+      unawaited(conn.callService('climate', 'set_temperature', {'entity_id': id, 'temperature': v}));
+    }
   }
 
   void _forget() {
@@ -227,12 +258,19 @@ class _ChauffageCardState extends State<ChauffageCard> {
     if (!mounted) return;
     setState(() {
       for (final MapEntry(key: id, value: ask) in _asks.entries) {
-        final v = ask.value;
-        if (v == null) continue;
-        final ha = _setpoint(_states.get(id));
-        // HA has it; or the zone can no longer be set: the away automation,
-        // the zone turned off, Tado gone
-        if (!_settable(id) || (ha != null && _same(ha, v))) ask.drop();
+        if (ask.value == null) continue;
+        // the zone can no longer be set: the away automation, the zone
+        // turned off, Tado gone
+        if (!_settable(id)) {
+          ask.drop();
+          continue;
+        }
+        final ha = _setpoint(_states.get(id))!;
+        // HA has the request that went: nothing of ours is on its way
+        final inFlight = ask.lastSent;
+        if (inFlight != null && _same(ha, inFlight)) ask.lastSent = null;
+        // HA has what is shown, and nothing will land over it
+        if (!ask.worthSending(ask.value!, ha)) ask.drop();
       }
     });
   }
@@ -294,20 +332,26 @@ class _ChauffageCardState extends State<ChauffageCard> {
     final v = ask.value;
     if (v == null || ask.sent) return;
     final ha = _setpoint(_states.get(climate));
-    if (!_settable(climate) || ha == null || _same(ha, v)) {
+    if (!_settable(climate) || ha == null || !ask.worthSending(v, ha)) {
       setState(ask.drop);
       return;
     }
     ask.sent = true;
+    ask.lastSent = v;
     final touches = ask.touches;
     ask.hold = Timer(_hold, () {
       if (mounted) setState(ask.drop);
     });
     unawaited(
       widget.env.conn.callService('climate', 'set_temperature', {'entity_id': climate, 'temperature': v}).then((ok) {
-        // refused: HA's own setpoint, at once - unless touched again since
-        if (ok || !mounted || !identical(_asks[climate], ask) || ask.touches != touches || !ask.sent) return;
-        setState(ask.drop);
+        if (ok || !mounted || !identical(_asks[climate], ask)) return;
+        setState(() {
+          // refused: that value will not land
+          final inFlight = ask.lastSent;
+          if (inFlight != null && _same(inFlight, v)) ask.lastSent = null;
+          // and HA's own setpoint at once - unless touched again since
+          if (ask.touches == touches && ask.sent) ask.drop();
+        });
       }),
     );
   }
