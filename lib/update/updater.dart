@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 
 import 'adb.dart';
 
+/// GitHub repo whose releases the app updates itself from (the Ardoise fork).
+const updateRepo = 'thibaudfilm/nspanelpro-flutter';
+
 /// A release on GitHub with an arm64 APK attached.
 class UpdateInfo {
   const UpdateInfo(
@@ -66,7 +69,7 @@ class Updater {
   Updater({
     required this.installed,
     required this.dir,
-    this.repo = 'mennovanhout/nspanelpro-flutter',
+    this.repo = updateRepo,
     Fetch? fetch,
     Download? download,
     AdbShell? shell,

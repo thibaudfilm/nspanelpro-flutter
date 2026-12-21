@@ -4,6 +4,8 @@
 
 Home Assistant on the Sonoff NSPanel Pro 86, natively.
 
+This is a fork of [mennovanhout/nspanelpro-flutter](https://github.com/mennovanhout/nspanelpro-flutter), MIT licence kept, with the Ardoise pages and French added.
+
 A Flutter app that renders the `custom:nspanel-*` cards from
 [NSPanel-cards](https://github.com/mennovanhout/NSPanel-cards) without a browser in the way.
 The web cards are careful with the panel's frame budget, but they are passengers: open a

@@ -16,6 +16,11 @@ const release = {
 };
 
 void main() {
+  test('updates come from the Ardoise fork', () {
+    expect(updateRepo, 'thibaudfilm/nspanelpro-flutter');
+    expect(Updater(installed: '0.13.0', dir: Directory.systemTemp).repo, updateRepo);
+  });
+
   test('versions compare numerically, v and suffixes ignored', () {
     expect(compareVersions('0.10.0', '0.9.1'), greaterThan(0));
     expect(compareVersions('v0.3.0', '0.3.0'), 0);
