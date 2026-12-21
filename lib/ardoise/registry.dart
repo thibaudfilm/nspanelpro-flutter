@@ -7,6 +7,7 @@ import 'chauffage_card.dart';
 import 'lumiere_card.dart';
 import 'page.dart';
 import 'scope.dart';
+import 'stores_card.dart';
 
 /// `custom:ardoise-*` -> a whole Ardoise page. Null for any other type, so
 /// the main registry can say it does not draw it. Each card arrives here
@@ -19,6 +20,8 @@ Widget? buildArdoiseCard(CardConfig c, PanelEnv env) {
       return _framed(env, LumiereCard(config: c, env: env));
     case 'ardoise-chauffage-card':
       return _framed(env, ChauffageCard(config: c, env: env));
+    case 'ardoise-stores-card':
+      return _framed(env, StoresCard(config: c, env: env));
     default:
       return null;
   }
