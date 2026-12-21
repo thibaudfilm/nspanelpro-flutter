@@ -26,8 +26,13 @@ class PanelPager extends StatefulWidget {
     this.onPage,
     this.showDots = true,
     this.initialPage = 0,
+    this.bleed = const {},
   });
   final List<Widget> pages;
+
+  /// The pages that fill the screen edge to edge, with no margin: an
+  /// Ardoise page draws its own background, margins and dots.
+  final Set<int> bleed;
 
   /// The page dots at the bottom; the swipe card's `dots: false` hides them.
   final bool showDots;
@@ -91,15 +96,17 @@ class _PanelPagerState extends State<PanelPager> {
             setState(() => _index = i);
             widget.onPage?.call(i);
           },
-          itemBuilder: (_, i) => Padding(
-            padding: EdgeInsets.fromLTRB(
-              Ns.gap,
-              Ns.gap,
-              Ns.gap,
-              many ? 26 : Ns.gap,
-            ),
-            child: widget.pages[i],
-          ),
+          itemBuilder: (_, i) => widget.bleed.contains(i)
+              ? widget.pages[i]
+              : Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    Ns.gap,
+                    Ns.gap,
+                    Ns.gap,
+                    many ? 26 : Ns.gap,
+                  ),
+                  child: widget.pages[i],
+                ),
         ),
         if (many)
           Positioned(

@@ -69,6 +69,21 @@ flutter:
   assets:
     - assets/sounds/
 
+  # The Ardoise pages' typeface: Albert Sans, SIL Open Font License 1.1
+  # (assets/fonts/OFL-AlbertSans.txt), four static instances cut from the
+  # Google Fonts variable font with fontTools' instancer.
+  fonts:
+    - family: AlbertSans
+      fonts:
+        - asset: assets/fonts/AlbertSans-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/AlbertSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/AlbertSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/AlbertSans-Bold.ttf
+          weight: 700
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

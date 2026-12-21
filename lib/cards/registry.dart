@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ardoise/registry.dart';
 import '../config/dashboard.dart';
 import '../ui/theme.dart';
 import 'alarm_card.dart';
@@ -108,7 +109,7 @@ Widget buildCard(CardConfig c, PanelEnv env) {
         ),
       );
     default:
-      return UnsupportedCard(type: c['type']?.toString() ?? '(no type)');
+      return buildArdoiseCard(c, env) ?? UnsupportedCard(type: c['type']?.toString() ?? '(no type)');
   }
 }
 

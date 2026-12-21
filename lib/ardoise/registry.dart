@@ -1,0 +1,21 @@
+import 'package:flutter/widgets.dart';
+
+import '../cards/env.dart';
+import '../config/dashboard.dart';
+import 'page.dart';
+import 'scope.dart';
+
+/// `custom:ardoise-*` -> a whole Ardoise page. Null for any other type, so
+/// the main registry can say it does not draw it. Each card arrives here
+/// with its own task, as `return _framed(env, XCard(config: c, env: env));`.
+Widget? buildArdoiseCard(CardConfig c, PanelEnv env) {
+  switch (cardType(c)) {
+    default:
+      return null;
+  }
+}
+
+/// A card in its page: the day or night palette, the background, the
+/// margins and the dots. The cards never wrap themselves.
+// ignore: unused_element
+Widget _framed(PanelEnv env, Widget card) => ArdoiseScope(states: env.states, child: ArdoiseFrame(child: card));

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'ardoise/page.dart';
 import 'audio/announcer.dart';
 import 'cards/env.dart';
 import 'cards/registry.dart';
@@ -477,27 +478,35 @@ class _DashboardState extends State<Dashboard> {
     index: index,
     shown: _shownPage,
     awake: _awake,
-    // a card whose `visibility` (or conditional card's `conditions`) does
-    // not hold is left out, and the page closes up around it
-    child: VisibleCards(
-      cards: p.cards,
-      env: _env,
-      builder: (_, shown) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var k = 0; k < shown.length; k++) ...[
-            if (k > 0) const SizedBox(height: Ns.gap),
-            // cards rise into place, staggered, when a page first shows
-            Enter(
-              key: ValueKey(shown[k]),
-              index: k,
-              animate: animate,
-              child: buildCard(p.cards[shown[k]], _env),
+    child: isArdoisePage(p)
+        // an Ardoise page is its one card, edge to edge: it draws its own
+        // background and dots, and does not rise into place
+        ? ArdoisePageInfo(
+            index: index,
+            count: _pages.length,
+            child: buildCard(p.cards.first, _env),
+          )
+        // a card whose `visibility` (or conditional card's `conditions`) does
+        // not hold is left out, and the page closes up around it
+        : VisibleCards(
+            cards: p.cards,
+            env: _env,
+            builder: (_, shown) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var k = 0; k < shown.length; k++) ...[
+                  if (k > 0) const SizedBox(height: Ns.gap),
+                  // cards rise into place, staggered, when a page first shows
+                  Enter(
+                    key: ValueKey(shown[k]),
+                    index: k,
+                    animate: animate,
+                    child: buildCard(p.cards[shown[k]], _env),
+                  ),
+                ],
+              ],
             ),
-          ],
-        ],
-      ),
-    ),
+          ),
   );
 
   void _publishUpdate() {
@@ -922,6 +931,10 @@ class _DashboardState extends State<Dashboard> {
                 key: ValueKey('pager|${_pager.dots}|${_pager.start}'),
                 showDots: _pager.dots,
                 initialPage: _pager.start,
+                bleed: {
+                  for (var i = 0; i < _pages.length; i++)
+                    if (isArdoisePage(_pages[i])) i,
+                },
                 jump: _pageJump,
                 onPage: (i) {
                   _shown = i;
