@@ -211,7 +211,10 @@ class FakeHa implements HaTransport {
         );
         final data =
             (msg['service_data'] as Map?)?.cast<String, dynamic>() ?? const {};
-        final id = data['entity_id'] as String?;
+        // one entity id, or a list of them (homeassistant.turn_on takes a room)
+        final raw = data['entity_id'];
+        final id = raw is String ? raw : null;
+        final ids = raw is List ? [for (final e in raw) if (e is String) e] : [?id];
         // an alarm panel that only takes 1234, so a refused call is testable
         if (msg['domain'] == 'alarm_control_panel' &&
             data['code'] != null &&
@@ -248,14 +251,16 @@ class FakeHa implements HaTransport {
           push(id);
         }
         // switches and the like: turn_on / turn_off / toggle from any domain, a beat later
-        if (id != null &&
-            states[id] != null &&
-            const [
-              'homeassistant',
-              'switch',
-              'input_boolean',
-              'fan',
-            ].contains(msg['domain'])) {
+        for (final id in ids) {
+          if (states[id] == null ||
+              !const [
+                'homeassistant',
+                'switch',
+                'input_boolean',
+                'fan',
+              ].contains(msg['domain'])) {
+            continue;
+          }
           final s = states[id]!;
           if (msg['service'] == 'turn_on') s['state'] = 'on';
           if (msg['service'] == 'turn_off') s['state'] = 'off';
