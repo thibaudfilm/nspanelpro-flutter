@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'ardoise/idle_return.dart';
 import 'ardoise/page.dart';
 import 'audio/announcer.dart';
 import 'cards/env.dart';
@@ -261,6 +262,22 @@ class _DashboardState extends State<Dashboard> {
     return Device.bringToFront();
   })..seconds = widget.settings.returnAfter;
 
+  /// Only a dashboard with Ardoise pages comes back to its home page on its
+  /// own; any other keeps whatever page it was left on. Separate from
+  /// `return_after`, which brings the app itself back to the front.
+  IdleReturn? _idle;
+
+  void _syncIdle() {
+    _idle?.dispose();
+    _idle = _pages.any(isArdoisePage)
+        ? IdleReturn(
+            after: ardoiseIdle,
+            home: _pager.start,
+            goHome: _pageJump.go,
+          )
+        : null;
+  }
+
   int _lastTouchSerial = 0;
   void _displayChanged() {
     final serial = widget.display.controller.touchSerial;
@@ -311,6 +328,7 @@ class _DashboardState extends State<Dashboard> {
         final cfg = (jsonDecode(cached) as Map).cast<String, dynamic>();
         _pages = pagesFromLovelace(cfg);
         _pager = pagerOptionsFromLovelace(cfg);
+        _syncIdle();
         _scheduleWarmup();
         _saverFromDashboard = ScreensaverConfig.findInLovelace(cfg);
       } catch (_) {
@@ -771,6 +789,7 @@ class _DashboardState extends State<Dashboard> {
     _announcer.dispose();
     _pageJump.dispose();
     _returner.dispose();
+    _idle?.dispose();
     widget.display.controller.removeListener(_displayChanged);
     _conn.status.removeListener(_onStatus);
     _unsubLovelace?.call();
@@ -794,6 +813,7 @@ class _DashboardState extends State<Dashboard> {
       setState(() {
         _pages = pages;
         _pager = pagerOptionsFromLovelace(cfg);
+        _syncIdle();
         _scheduleWarmup();
         _saverFromDashboard = ScreensaverConfig.findInLovelace(cfg);
         // a fresh panel has no cached config, so this is the first moment
@@ -914,6 +934,7 @@ class _DashboardState extends State<Dashboard> {
     return Scaffold(
       body: Listener(
         onPointerDown: (e) {
+          _idle?.touched();
           _feedback();
           _pointerDown(e);
         },
@@ -939,6 +960,7 @@ class _DashboardState extends State<Dashboard> {
                 onPage: (i) {
                   _shown = i;
                   _shownPage.value = i;
+                  _idle?.shown(i);
                   _bridge?.page(i);
                 },
                 pages: [

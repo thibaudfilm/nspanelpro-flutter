@@ -43,6 +43,7 @@ dependencies:
 
 dev_dependencies:
   crypto: ^3.0.0
+  fake_async: any
   video_player_platform_interface: ^6.9.0
   flutter_test:
     sdk: flutter
