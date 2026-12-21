@@ -264,16 +264,16 @@ class Strings {
   /// inschakelen`, `Abwesend aktivieren`, `Activer : absent`.
   String armIn(String key) {
     final m = alarmMode(key);
-    return _t('Arm ${m.toLowerCase()}', '$m inschakelen', '$m aktivieren', 'Activer : ${m.toLowerCase()}');
+    return _t('Arm ${m.toLowerCase()}', '$m inschakelen', '$m aktivieren', 'Activer\u00a0: ${m.toLowerCase()}');
   }
 
   String get disarm => _t('Disarm', 'Uitschakelen', 'Deaktivieren', 'Désactiver');
   String get disarmed => _t('Disarmed', 'Uitgeschakeld', 'Deaktiviert', 'Désactivée');
-  String get armedHome => _t('Armed home', 'Ingeschakeld thuis', 'Aktiviert zuhause', 'Activée : maison');
-  String get armedAway => _t('Armed away', 'Ingeschakeld afwezig', 'Aktiviert abwesend', 'Activée : absent');
-  String get armedNight => _t('Armed night', 'Ingeschakeld nacht', 'Aktiviert Nacht', 'Activée : nuit');
+  String get armedHome => _t('Armed home', 'Ingeschakeld thuis', 'Aktiviert zuhause', 'Activée\u00a0: maison');
+  String get armedAway => _t('Armed away', 'Ingeschakeld afwezig', 'Aktiviert abwesend', 'Activée\u00a0: absent');
+  String get armedNight => _t('Armed night', 'Ingeschakeld nacht', 'Aktiviert Nacht', 'Activée\u00a0: nuit');
   String get armedVacation =>
-      _t('Armed vacation', 'Ingeschakeld vakantie', 'Aktiviert Urlaub', 'Activée : vacances');
+      _t('Armed vacation', 'Ingeschakeld vakantie', 'Aktiviert Urlaub', 'Activée\u00a0: vacances');
   String get armedBypass =>
       _t('Armed (bypass)', 'Ingeschakeld (overbrugd)', 'Aktiviert (überbrückt)', 'Activée (contournement)');
   String get arming => _t('Arming…', 'Inschakelen…', 'Aktiviere…', 'Activation…');
@@ -322,7 +322,7 @@ class Strings {
     'The dashboard "$dashboard" has no cards this app can draw. It needs custom:nspanel-* cards.',
     'Het dashboard "$dashboard" heeft geen kaarten die deze app kan tekenen. Het heeft custom:nspanel-* kaarten nodig.',
     'Das Dashboard "$dashboard" hat keine Karten, die diese App zeichnen kann. Es braucht custom:nspanel-* Karten.',
-    'Le tableau de bord « $dashboard » n’a aucune carte que cette appli sait afficher. Il lui faut des cartes custom:nspanel-*.',
+    'Le tableau de bord «\u00a0$dashboard\u00a0» n’a aucune carte que cette appli sait afficher. Il lui faut des cartes custom:nspanel-*.',
   );
   String get defaultDashboardShort => _t('default', 'standaard', 'Standard', 'par défaut');
   String get theDefaultDashboard =>
@@ -331,7 +331,7 @@ class Strings {
     'Could not load $name: $e',
     'Kon $name niet laden: $e',
     '$name konnte nicht geladen werden: $e',
-    'Impossible de charger $name : $e',
+    'Impossible de charger $name\u00a0: $e',
   );
   String notTakenOver(String path) => _t(
     'Dashboard "$path" exists but has no saved config yet - it is still the '
@@ -345,8 +345,8 @@ class Strings {
         'es ist noch das automatisch erzeugte. Öffne es in Home Assistant, dann ⋮ → '
         'Dashboard bearbeiten → Kontrolle übernehmen, füge die nspanel-Karten hinzu und '
         'speichere. Dieses Panel lädt von selbst neu.',
-    'Le tableau de bord « $path » existe, mais n’a pas encore de configuration '
-        'enregistrée : c’est encore celui généré automatiquement. Dans Home Assistant, '
+    'Le tableau de bord «\u00a0$path\u00a0» existe, mais n’a pas encore de configuration '
+        'enregistrée\u00a0: c’est encore celui généré automatiquement. Dans Home Assistant, '
         'ouvrez-le, puis ⋮ → Modifier le tableau de bord → Prendre le contrôle, ajoutez '
         'les cartes nspanel et enregistrez. Ce panneau se recharge tout seul.',
   );
@@ -360,7 +360,7 @@ class Strings {
     'Dashboards on this Home Assistant:',
     'Dashboards in deze Home Assistant:',
     'Dashboards in diesem Home Assistant:',
-    'Tableaux de bord de ce Home Assistant :',
+    'Tableaux de bord de ce Home Assistant\u00a0:',
   );
   String get howToChange => _t(
     'Hold two fingers on the screen to change it.',
@@ -438,7 +438,7 @@ class Strings {
     'Proximity sensor now: $v',
     'Nabijheidssensor nu: $v',
     'Näherungssensor jetzt: $v',
-    'Capteur de proximité : $v',
+    'Capteur de proximité\u00a0: $v',
   );
   String get setupApp => _t('App', 'App', 'App', 'Appli');
   String setupUpdateTo(String v) => _t('Update to $v', 'Bijwerken naar $v', 'Auf $v aktualisieren', 'Passer à $v');
