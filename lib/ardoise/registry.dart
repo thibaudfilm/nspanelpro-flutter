@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../cards/env.dart';
 import '../config/dashboard.dart';
+import 'accueil_card.dart';
 import 'page.dart';
 import 'scope.dart';
 
@@ -10,6 +11,8 @@ import 'scope.dart';
 /// with its own task, as `return _framed(env, XCard(config: c, env: env));`.
 Widget? buildArdoiseCard(CardConfig c, PanelEnv env) {
   switch (cardType(c)) {
+    case 'ardoise-accueil-card':
+      return _framed(env, AccueilCard(config: c, env: env));
     default:
       return null;
   }
@@ -17,5 +20,4 @@ Widget? buildArdoiseCard(CardConfig c, PanelEnv env) {
 
 /// A card in its page: the day or night palette, the background, the
 /// margins and the dots. The cards never wrap themselves.
-// ignore: unused_element
 Widget _framed(PanelEnv env, Widget card) => ArdoiseScope(states: env.states, child: ArdoiseFrame(child: card));

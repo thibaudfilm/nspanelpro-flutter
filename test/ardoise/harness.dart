@@ -19,20 +19,24 @@ import '../connection_test.dart' show FakeHa;
 /// [FakeHa] over a real [HaConnection], so a service call round-trips.
 ///
 /// [states] is handed to the fake as it is: change an entry and `push` it to
-/// play a state change from HA.
+/// play a state change from HA. [forecast] is what the fake answers a
+/// `weather/subscribe_forecast` with, for any weather entity; null refuses
+/// it, as an older core does. It has to be there before the card subscribes,
+/// which is why it is given here.
 Future<(FakeHa, PanelEnv)> mountArdoise(
   WidgetTester t,
   Map<String, Map<String, dynamic>> states,
   Widget Function(PanelEnv env) build, {
   bool active = true,
   double textScale = 1,
+  List<Map<String, dynamic>>? forecast,
 }) async {
   t.view.physicalSize = const Size(480, 480);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.resetPhysicalSize);
   addTearDown(t.view.resetDevicePixelRatio);
 
-  final fake = FakeHa(states);
+  final fake = FakeHa(states)..forecast = forecast;
   final house = HaStates();
   final conn = HaConnection(
     transportFactory: () async => fake,
