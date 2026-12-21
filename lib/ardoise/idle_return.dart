@@ -7,14 +7,22 @@ const ardoiseIdle = Duration(seconds: 60);
 /// One timer, restarted by every touch and every page change. When it fires
 /// on a page other than [home] it calls [goHome]; from home it does nothing.
 class IdleReturn {
-  IdleReturn({required this.after, required this.home, required this.goHome});
+  IdleReturn({
+    required this.after,
+    required this.home,
+    required this.goHome,
+    int? page,
+  }) : _page = page ?? home {
+    // A reload while sitting away from home must still find its way back.
+    if (_page != home) _arm();
+  }
 
   final Duration after;
   final int home;
   final void Function(int page) goHome;
 
   Timer? _timer;
-  late int _page = home;
+  int _page;
 
   void touched() => _arm();
 

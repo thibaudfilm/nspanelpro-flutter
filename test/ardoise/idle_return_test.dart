@@ -21,4 +21,22 @@ void main() {
       r.dispose();
     });
   });
+
+  test('a replacement started away from home still returns', () {
+    fakeAsync((a) {
+      final went = <int>[];
+      final old = IdleReturn(after: ardoiseIdle, home: 0, goHome: went.add)
+        ..shown(2);
+      old.dispose();
+      final r = IdleReturn(
+        after: ardoiseIdle,
+        home: 0,
+        goHome: went.add,
+        page: 2,
+      );
+      a.elapse(const Duration(seconds: 61));
+      expect(went, [0]);
+      r.dispose();
+    });
+  });
 }

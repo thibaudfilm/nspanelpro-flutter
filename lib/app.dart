@@ -269,11 +269,16 @@ class _DashboardState extends State<Dashboard> {
 
   void _syncIdle() {
     _idle?.dispose();
+    // A reload keeps the pager on its page, so the new instance starts there.
+    if (_pages.isNotEmpty && _shown >= _pages.length) {
+      _shown = _pages.length - 1;
+    }
     _idle = _pages.any(isArdoisePage)
         ? IdleReturn(
             after: ardoiseIdle,
             home: _pager.start,
             goHome: _pageJump.go,
+            page: _shown,
           )
         : null;
   }
