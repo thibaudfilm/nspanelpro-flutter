@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../cards/env.dart';
 import '../config/dashboard.dart';
 import 'accueil_card.dart';
+import 'chauffage_card.dart';
 import 'lumiere_card.dart';
 import 'page.dart';
 import 'scope.dart';
@@ -16,6 +17,8 @@ Widget? buildArdoiseCard(CardConfig c, PanelEnv env) {
       return _framed(env, AccueilCard(config: c, env: env));
     case 'ardoise-lumiere-card':
       return _framed(env, LumiereCard(config: c, env: env));
+    case 'ardoise-chauffage-card':
+      return _framed(env, ChauffageCard(config: c, env: env));
     default:
       return null;
   }

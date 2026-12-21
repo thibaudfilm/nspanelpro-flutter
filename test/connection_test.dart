@@ -54,6 +54,10 @@ class FakeHa implements HaTransport {
   /// weather/subscribe_forecast: refused (an older core) while null, else
   /// this list for any weather entity, sent once on subscribing.
   List<Map<String, dynamic>>? forecast;
+
+  /// call_service of these `domain.service`s is answered with an error, as
+  /// HA answers a service that raises (Tado's cloud out of reach, say).
+  final refuse = <String>{};
   final _out = StreamController<String>();
   final calls = <String>[];
   final sent = <Map<String, dynamic>>[];
@@ -215,6 +219,15 @@ class FakeHa implements HaTransport {
         final raw = data['entity_id'];
         final id = raw is String ? raw : null;
         final ids = raw is List ? [for (final e in raw) if (e is String) e] : [?id];
+        if (refuse.contains('${msg['domain']}.${msg['service']}')) {
+          _emit({
+            'id': msg['id'],
+            'type': 'result',
+            'success': false,
+            'error': {'code': 'home_assistant_error', 'message': 'refused'},
+          });
+          return;
+        }
         // an alarm panel that only takes 1234, so a refused call is testable
         if (msg['domain'] == 'alarm_control_panel' &&
             data['code'] != null &&
