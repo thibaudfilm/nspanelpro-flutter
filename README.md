@@ -227,6 +227,82 @@ opens one full screen, and a refused code says so and clears. It rings the built
 like. In a horizontal stack every child is an equal column and keeps its own `height`, so give
 them the same one. `grid` takes `columns`; `square` is ignored.
 
+## Ardoise pages
+
+Four cards that are each a whole page, made for a flat's entrance panel:
+`custom:ardoise-accueil-card` (home: date, clock, weather, Goodnight, Leaving / I am back),
+`custom:ardoise-lumiere-card` (a tile per room and one slider for the general level),
+`custom:ardoise-chauffage-card` (a row per thermostat, − / +) and
+`custom:ardoise-stores-card` (a row per window, ▲ / ▼). Put each one alone on its page of
+the swipe card, with `dots: false`: the page is then drawn edge to edge, with its own
+background, day and night colours (from `sun.sun`) and page dots, and the panel's text size
+does not apply. A dashboard with one of them goes back to its `start` page after 60 s
+without a touch (waking the screensaver counts as one); any other dashboard keeps the page
+it was left on. Their words are in all four languages, French included.
+
+Native-only: the web cards have no Ardoise cards, so a browser showing the same dashboard
+draws an error where each sits. A misspelt type, such as `ardoise-acceuil-card`, is the usual
+"Not rendered here" gap, on an ordinary page.
+
+As everywhere, a command goes when the finger lifts. A missing or unavailable entity says
+« Indisponible » (Unavailable) and its control does nothing, and a call Home Assistant refuses
+shows its own state again at once.
+
+| Card | Option | |
+| --- | --- | --- |
+| accueil | `weather` | weather entity: animated icon, condition, and the day's high or the night's low from its daily forecast |
+| | `temperature` | numeric sensor, the outside temperature |
+| | `lights` | a light group, on while any lamp is; Goodnight needs it to know whether anything is on |
+| | `away` | `input_boolean`: Leaving (two touches within 4 s) turns it on, I am back off |
+| | `script` | Goodnight calls it with `variables: {niveau: 77}` (30 % of 255) while `lights` is on |
+| | `animate` | `always` (default), or `touch`: the icon plays for 10 s after a touch or a new condition |
+| lumiere | `general` | light group of every dimmable lamp; the slider shows its brightness |
+| | `script` | called on release with `variables: {niveau: 0-255}`; it should set the lamps that are on, and turn them off at 0 |
+| | `rooms` | list of `{name, entities, icon}`: a touch turns all `entities` off, or on (`homeassistant.turn_off` / `turn_on`); `icon` is `sofa`, `bed` or `bath`, guessed from the name when left out |
+| chauffage | `outside` | numeric sensor |
+| | `away` | `input_boolean`; while it is on, − / + do nothing |
+| | `zones` | list of `{name, climate, sensor}`: − / + step the setpoint by 0.5° from 5 to 25, sent as one `climate.set_temperature` 2 s after the last touch |
+| stores | `covers` | list of `{name, entities, travel}`: ▲ / ▼ open or close all `entities`, a touch on the lit one stops them; `travel` is the seconds a blind that never reports moving takes end to end |
+
+```yaml
+views:
+  - type: panel
+    cards:
+      - type: custom:nspanel-swipe-card
+        dots: false
+        cards:
+          - type: custom:ardoise-accueil-card
+            weather: weather.home
+            temperature: sensor.outside_temperature
+            lights: light.all_lights
+            away: input_boolean.flat_empty
+            script: script.general_level
+          - type: custom:ardoise-lumiere-card
+            general: light.all_lights
+            script: script.general_level
+            rooms:
+              - name: Séjour
+                icon: sofa
+                entities: [light.bar, light.living_room]
+              - name: Salle de bain
+                icon: bath
+                entities: [light.shower, switch.bathroom_mirror]
+          - type: custom:ardoise-chauffage-card
+            outside: sensor.outside_temperature
+            away: input_boolean.flat_empty
+            zones:
+              - name: Séjour
+                climate: climate.living_room
+                sensor: sensor.living_room_temperature
+          - type: custom:ardoise-stores-card
+            covers:
+              - name: Cuisine
+                entities: [cover.kitchen]
+                travel: 40
+              - name: Séjour
+                entities: [cover.living_tv, cover.living_couch]
+```
+
 ## On/off light cards
 
 The light card follows HA's `supported_color_modes`, matching the web renderer. Relay
@@ -821,7 +897,7 @@ tested the same way here (`flutter test`).
 Not here: Home Assistant's more-info dialog. Where the web cards open it, this app opens the
 card's own sheet (climate) or does nothing (read-only cards; a `tap_action` on the sensor
 cards still runs `toggle` and `perform-action`). And only these fifteen card
-types render; this is a panel, not a browser.
+types, and the four [Ardoise pages](#ardoise-pages), render; this is a panel, not a browser.
 
 ## License
 
@@ -838,6 +914,7 @@ lib/audio/       the speaker: TTS via HA, URLs, media-browser files, built-in so
 lib/config/      settings (url, token, dashboard, mqtt, ...), Lovelace -> pages, screensaver
 lib/ui/          the shared drag surface, the long-press sheet, the pager, screensaver, setup
 lib/cards/       one file per card, plus the registry that maps type -> widget
+lib/ardoise/     the four Ardoise pages, their frame and palette, the return to the home page
 lib/util/        colour clamp, icon lookup, number formatting, the panel's sensors
 assets/sounds/   the built-in sounds, generated by tool/sounds.py together with lib/audio/sounds.dart
 test/            colour, config parsing, the HA protocol and MQTT against fakes

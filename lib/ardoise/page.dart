@@ -4,10 +4,20 @@ import '../config/dashboard.dart';
 import 'palette.dart';
 import 'scope.dart';
 
-/// A page that is one `custom:ardoise-*` card and nothing else. The card is
-/// the whole page: the pager gives it no margin (`PanelPager.bleed`), and it
-/// draws its own background and page dots ([ArdoiseFrame]).
-bool isArdoisePage(PanelPage p) => p.cards.length == 1 && cardType(p.cards.first).startsWith('ardoise-');
+/// The Ardoise cards, as [cardType] gives them, `custom:` left off. The
+/// registry (`buildArdoiseCard`) draws these and no other.
+const ardoiseAccueil = 'ardoise-accueil-card',
+    ardoiseLumiere = 'ardoise-lumiere-card',
+    ardoiseChauffage = 'ardoise-chauffage-card',
+    ardoiseStores = 'ardoise-stores-card';
+const ardoiseCardTypes = {ardoiseAccueil, ardoiseLumiere, ardoiseChauffage, ardoiseStores};
+
+/// A page that is one Ardoise card ([ardoiseCardTypes]) and nothing else.
+/// The card is the whole page: the pager gives it no margin
+/// (`PanelPager.bleed`), and it draws its own background and page dots
+/// ([ArdoiseFrame]). A misspelt `ardoise-*` is an ordinary page, its gap
+/// saying what it cannot draw, and does not turn on the idle return.
+bool isArdoisePage(PanelPage p) => p.cards.length == 1 && ardoiseCardTypes.contains(cardType(p.cards.first));
 
 /// Where an Ardoise page sits in the pager, for its dots: [index] of [count]
 /// (-1 for the warm-up's hidden copy, which lights none).

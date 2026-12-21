@@ -209,6 +209,43 @@ void main() {
     expect(fill(t, 'Séjour'), ArdoisePalette.day.amber);
   });
 
+  testWidgets('a room HA refuses shows what HA says at once', (t) async {
+    final fake = await mount(t);
+    fake.refuse.add('homeassistant.turn_off');
+    // the connection logs the refusal: kept here, not printed
+    final logged = <String?>[];
+    final print = debugPrint;
+    debugPrint = (m, {wrapWidth}) => logged.add(m);
+    try {
+      await t.tap(find.text('Salle de bain'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(serviceCalls(fake), hasLength(1));
+      expect(inTile('Salle de bain', '60\u00a0%'), findsOneWidget);
+      expect(fill(t, 'Salle de bain'), ArdoisePalette.day.amber);
+    } finally {
+      debugPrint = print;
+    }
+    expect(logged, ['call_service homeassistant.turn_off failed: Bad state: refused']);
+  });
+
+  testWidgets('a level HA refuses gives the header HA’s level back at once', (t) async {
+    final fake = await mount(t);
+    fake.refuse.add('script.turn_on');
+    final logged = <String?>[];
+    final print = debugPrint;
+    debugPrint = (m, {wrapWidth}) => logged.add(m);
+    try {
+      await drag(t, -60);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(serviceCalls(fake), hasLength(1));
+      expect(level(t), 65);
+    } finally {
+      debugPrint = print;
+    }
+    expect(logged, ['call_service script.turn_on failed: Bad state: refused']);
+  });
+
   testWidgets('slider: nothing sent while the finger is down, script on release', (t) async {
     final fake = await mount(t);
     expect(level(t), 65);

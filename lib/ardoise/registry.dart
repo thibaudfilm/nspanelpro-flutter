@@ -9,18 +9,18 @@ import 'page.dart';
 import 'scope.dart';
 import 'stores_card.dart';
 
-/// `custom:ardoise-*` -> a whole Ardoise page. Null for any other type, so
-/// the main registry can say it does not draw it. Each card arrives here
-/// with its own task, as `return _framed(env, XCard(config: c, env: env));`.
+/// `custom:ardoise-*` -> a whole Ardoise page, for the types in
+/// [ardoiseCardTypes]. Null for any other type, a misspelt `ardoise-*` too,
+/// so the main registry can say it does not draw it.
 Widget? buildArdoiseCard(CardConfig c, PanelEnv env) {
   switch (cardType(c)) {
-    case 'ardoise-accueil-card':
+    case ardoiseAccueil:
       return _framed(env, AccueilCard(config: c, env: env));
-    case 'ardoise-lumiere-card':
+    case ardoiseLumiere:
       return _framed(env, LumiereCard(config: c, env: env));
-    case 'ardoise-chauffage-card':
+    case ardoiseChauffage:
       return _framed(env, ChauffageCard(config: c, env: env));
-    case 'ardoise-stores-card':
+    case ardoiseStores:
       return _framed(env, StoresCard(config: c, env: env));
     default:
       return null;

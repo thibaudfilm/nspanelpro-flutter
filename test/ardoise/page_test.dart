@@ -86,6 +86,14 @@ void main() {
     expect(isArdoisePage(const PanelPage([])), isFalse);
     expect(isArdoisePage(const PanelPage([{'type': 'ardoise-lumiere-card'}])), isTrue);
     expect(isArdoisePage(const PanelPage([{'type': 'custom:nspanel-ardoise-card'}])), isFalse);
+    // the four cards, and nothing else that starts the same: a typo is an
+    // ordinary page that says what it cannot draw, with its margin, and no
+    // return to the home page
+    for (final type in ['accueil', 'lumiere', 'chauffage', 'stores']) {
+      expect(isArdoisePage(PanelPage([{'type': 'custom:ardoise-$type-card'}])), isTrue, reason: type);
+    }
+    expect(isArdoisePage(const PanelPage([{'type': 'custom:ardoise-acceuil-card'}])), isFalse);
+    expect(isArdoisePage(const PanelPage([{'type': 'custom:ardoise-nothing-card'}])), isFalse);
   });
 
   testWidgets('frame: no text scaling, own dots', (t) async {
@@ -170,8 +178,13 @@ void main() {
     expect(t.getSize(find.byType(ArdoiseFrame)), const Size(480, 480));
   });
 
-  testWidgets('registry: no Ardoise card yet; the main registry still says what it cannot draw', (t) async {
+  testWidgets('registry: the four Ardoise cards and no other; the main registry says what it cannot draw', (t) async {
     await mountArdoise(t, {}, (env) {
+      // the set a page is told apart by is the set the registry draws
+      for (final type in ardoiseCardTypes) {
+        expect(buildArdoiseCard({'type': 'custom:$type'}, env), isNotNull, reason: type);
+      }
+      expect(ardoiseCardTypes, hasLength(4));
       expect(buildArdoiseCard({'type': 'custom:ardoise-nothing-card'}, env), isNull);
       expect(buildArdoiseCard({'type': 'custom:nspanel-light-card'}, env), isNull);
       return buildCard({'type': 'custom:ardoise-nothing-card'}, env);

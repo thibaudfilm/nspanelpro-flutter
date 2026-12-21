@@ -284,12 +284,18 @@ class _DashboardState extends State<Dashboard> {
   }
 
   int _lastTouchSerial = 0;
+  bool _wasSaving = false;
   void _displayChanged() {
     final serial = widget.display.controller.touchSerial;
     if (serial != _lastTouchSerial) {
       _lastTouchSerial = serial;
       _bridge?.touched();
     }
+    // The touch that wakes the screensaver lands on it, above the navigator,
+    // and never reaches the dashboard's Listener: for the idle return, the
+    // screensaver going away is a touch, whatever woke it.
+    if (_wasSaving && !_saving) _idle?.touched();
+    _wasSaving = _saving;
     _awake.value = !_saving && widget.display.controller.interactive;
     _returner.foreground = widget.display.controller.foreground;
     _bridge?.screensaver(_saving);

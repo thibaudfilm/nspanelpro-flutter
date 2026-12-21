@@ -374,6 +374,17 @@ void main() {
     expect(t.widget<Transform>(find.byKey(const ValueKey('slats-Cuisine'))).alignment, Alignment.topCenter);
   });
 
+  testWidgets('pictogram: the slats move in a layer of their own', (t) async {
+    await mount(t);
+    for (final name in ['Chambre 1', 'Chambre 2', 'Cuisine', 'Séjour']) {
+      final boundary = find.descendant(of: find.byKey(ValueKey('picto-$name')), matching: find.byType(RepaintBoundary));
+      expect(boundary, findsOneWidget, reason: name);
+      // outside the tween: its 300 ms re-record the pictogram, not the page
+      expect(find.descendant(of: boundary, matching: find.byType(TweenAnimationBuilder<double>)), findsOneWidget,
+          reason: name);
+    }
+  });
+
   testWidgets('missing entity: Indisponible, no gray box', (t) async {
     final fake = await mount(t, states: house({kitchen: null}));
     expect(inRow('Cuisine', 'Indisponible'), findsOneWidget);

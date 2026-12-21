@@ -120,7 +120,7 @@ class _Room {
 /// The slider's level is local while the finger is down: nothing goes to HA
 /// before it lifts. The level let go stays on screen until HA reports another
 /// one, or for 3 s. With nothing on it is gray and inert, and the header says
-/// « Rien d’allumé ».
+/// « Rien d’allumé ». A room or a level HA refuses shows HA's own at once.
 class LumiereCard extends StatefulWidget {
   const LumiereCard({super.key, required this.config, required this.env});
   final CardConfig config;
@@ -264,14 +264,20 @@ class _LumiereCardState extends State<LumiereCard> {
     final v = _drag;
     if (v == null) return;
     final p = v.round();
-    unawaited(widget.env.conn.callService('script', 'turn_on', {
-      'entity_id': _script,
-      'variables': {'niveau': (p * 2.55).round()},
-    }));
     _holdDone?.cancel();
-    _holdDone = Timer(_hold, () {
+    final hold = _holdDone = Timer(_hold, () {
       if (mounted) setState(_letGo);
     });
+    unawaited(
+      widget.env.conn.callService('script', 'turn_on', {
+        'entity_id': _script,
+        'variables': {'niveau': (p * 2.55).round()},
+      }).then((ok) {
+        // refused: HA's level at once - unless let go again since
+        if (ok || !mounted || !identical(_holdDone, hold)) return;
+        setState(_letGo);
+      }),
+    );
     setState(() {
       _heldOver = _haLevel;
       _held = p;
@@ -290,13 +296,19 @@ class _LumiereCardState extends State<LumiereCard> {
 
   void _toggle(int i) {
     final on = _asked[i] ?? _roomState(i).on;
-    unawaited(widget.env.conn.callService('homeassistant', on ? 'turn_off' : 'turn_on', {
-      'entity_id': [..._rooms[i].entities],
-    }));
     _askedDone[i]?.cancel();
-    _askedDone[i] = Timer(_hold, () {
+    final hold = _askedDone[i] = Timer(_hold, () {
       if (mounted) setState(() => _settle(i));
     });
+    unawaited(
+      widget.env.conn.callService('homeassistant', on ? 'turn_off' : 'turn_on', {
+        'entity_id': [..._rooms[i].entities],
+      }).then((ok) {
+        // refused: the room as HA has it, at once - unless touched again since
+        if (ok || !mounted || !identical(_askedDone[i], hold)) return;
+        setState(() => _settle(i));
+      }),
+    );
     setState(() => _asked[i] = !on);
   }
 

@@ -456,18 +456,21 @@ class _Pictogram extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(2),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: closed.clamp(0.0, 1.0)),
-            duration: _follow,
-            builder: (context, v, slats) => Transform(
-              key: slatsKey,
-              alignment: Alignment.topCenter,
-              transform: Matrix4.diagonal3Values(1, v, 1),
-              child: slats,
+        // outside the tween: its frames repaint the pictogram, not the page
+        child: RepaintBoundary(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: closed.clamp(0.0, 1.0)),
+              duration: _follow,
+              builder: (context, v, slats) => Transform(
+                key: slatsKey,
+                alignment: Alignment.topCenter,
+                transform: Matrix4.diagonal3Values(1, v, 1),
+                child: slats,
+              ),
+              child: CustomPaint(painter: _SlatsPainter(color)),
             ),
-            child: CustomPaint(painter: _SlatsPainter(color)),
           ),
         ),
       ),

@@ -89,7 +89,10 @@ num? _number(Object? v) => switch (v) {
 ///
 /// Commands go when the finger lifts. A missing entity says « Indisponible »
 /// where its value goes; an unavailable MeteoSwiss hides the icon and the
-/// summary and leaves the sensor's temperature.
+/// summary and leaves the sensor's temperature. Bonne nuit needs both
+/// `script` and a `lights` HA can read: without them it cannot tell whether
+/// anything is on, and says « Indisponible » too. A Bonne nuit HA refuses
+/// goes back to « Bonne nuit » at once.
 class AccueilCard extends StatefulWidget {
   const AccueilCard({super.key, required this.config, required this.env, this.now = DateTime.now});
   final CardConfig config;
@@ -139,6 +142,9 @@ class _AccueilCardState extends State<AccueilCard> with ForecastFeed<AccueilCard
   bool _playing = false;
   String? _condition;
 
+  /// `away`'s state when last seen, to tell when it changes.
+  String? _away;
+
   Listenable? _house;
   PageScope? _scope;
   Listenable? _scopeChanges;
@@ -149,6 +155,7 @@ class _AccueilCardState extends State<AccueilCard> with ForecastFeed<AccueilCard
     _now = widget.now();
     _nextMinute(_now);
     _condition = _state('weather')?.state;
+    _away = _state('away')?.state;
     _listen();
   }
 
@@ -199,6 +206,14 @@ class _AccueilCardState extends State<AccueilCard> with ForecastFeed<AccueilCard
       // a new sky is worth showing once, even when the icon only plays on a touch
       if (_condition != null && _onTouch) _play();
       _condition = condition;
+    }
+    final away = _state('away')?.state;
+    if (away != _away) {
+      // emptied or lived in again, here or from a phone: a « Je pars » half
+      // done is over, or « Je rentre » could come back as its confirmation
+      _away = away;
+      _disarm?.cancel();
+      _armed = false;
     }
     setState(() {});
   }
@@ -254,16 +269,23 @@ class _AccueilCardState extends State<AccueilCard> with ForecastFeed<AccueilCard
 
   void _goodnight() {
     final on = _state('lights')?.isOn ?? false;
-    if (on) {
-      unawaited(widget.env.conn.callService('script', 'turn_on', {
-        'entity_id': _id('script'),
-        'variables': {'niveau': _niveau},
-      }));
-    }
     _nightDone?.cancel();
-    _nightDone = Timer(_feedback, () {
+    final done = _nightDone = Timer(_feedback, () {
       if (mounted) setState(() => _night = _Night.ready);
     });
+    if (on) {
+      unawaited(
+        widget.env.conn.callService('script', 'turn_on', {
+          'entity_id': _id('script'),
+          'variables': {'niveau': _niveau},
+        }).then((ok) {
+          // refused: the lights are not at 30 % - unless touched again since
+          if (ok || !mounted || !identical(_nightDone, done)) return;
+          done.cancel();
+          setState(() => _night = _Night.ready);
+        }),
+      );
+    }
     setState(() => _night = on ? _Night.dimmed : _Night.nothingOn);
   }
 
@@ -301,7 +323,9 @@ class _AccueilCardState extends State<AccueilCard> with ForecastFeed<AccueilCard
     final away = vide?.state == 'on';
     final knownAway = vide != null && !vide.isBroken;
     final armed = _armed && knownAway && !away;
-    final canDim = _id('script').isNotEmpty;
+    final group = _state('lights');
+    // without the group's state, « Rien d’allumé » could be a lie
+    final canDim = _id('script').isNotEmpty && group != null && !group.isBroken;
 
     final date = Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,

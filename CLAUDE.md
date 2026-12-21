@@ -68,7 +68,12 @@ sounds, TTS through HA, self-update from GitHub Releases, start on boot.
   (default literal, README row, editor schema) or document it as native-only in both READMEs.
   Native-only today: `sounds` and `haptics` on the alarm card; `live` and `muted` on the
   camera card; the whole `nspanel-markdown-card` (no web card yet - HA's own `markdown` card
-  is the one that works in both).
+  is the one that works in both); the four `ardoise-*` cards (README, "Ardoise pages").
+- **`lib/ardoise/` is four native-only, full-bleed pages** (`ardoiseCardTypes` in `page.dart`):
+  alone on a page, the pager gives it no margin (`PanelPager.bleed`) and it draws its own
+  palette and dots; any of them turns on `IdleReturn` (back to `start` after 60 s without a
+  touch, a screensaver wake counting as one). French is the fourth language, and self-update
+  reads this fork's releases (`updateRepo`), not upstream's.
 - **Card conditions are applied by the list, not the card.** `visibility` and the
   `conditional` card's `conditions` (`lib/config/visibility.dart`) are read by `VisibleCards`
   (`lib/cards/visible.dart`) around every page and stack: hidden cards are left out, so gaps
@@ -83,7 +88,7 @@ sounds, TTS through HA, self-update from GitHub Releases, start on boot.
   like auto brightness). It tapers, so big numbers do not grow, and it sits inside
   `DisplayOverlay` so the screensaver keeps its own `clock_size`. New fixed-height layouts belong
   in the "largest text size" group of `test/issue_fixes_test.dart`.
-- **Every word on screen comes from `lib/l10n/strings.dart`** (en/nl/de side by side), read
+- **Every word on screen comes from `lib/l10n/strings.dart`** (en/nl/de/fr side by side), read
   with `L.of(context)` inside a build so a language change rebuilds it; without an `L` above
   (most widget tests) it is English. `L` sits above the navigator and the screensaver overlay,
   fed by `DisplaySession.strings`. The language is the panel's `language` setting (MQTT
@@ -139,6 +144,7 @@ lib/audio/     Announcer (TTS via HA, URLs, media-source, built-in sounds), soun
 lib/config/    settings (+ setup.json), Lovelace -> pages, screensaver config
 lib/ui/        pager, warm-up, screensaver, sheets, keypad, setup screen, theme
 lib/cards/     one file per card, registry, PanelEnv
+lib/ardoise/   the four Ardoise pages, their frame, palette and registry, the idle return
 lib/util/      colour clamp, icons, formatting, proximity, Device (MethodChannel), FrameWatch
 lib/voice/     Assist conversation, wake word model loader, the voice MethodChannel
 android/       MainActivity (sensors, brightness, volume, vibrate, tick, voice), BootReceiver;

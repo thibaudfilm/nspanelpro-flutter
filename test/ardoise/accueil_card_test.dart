@@ -236,6 +236,28 @@ void main() {
     expect(serviceCalls(fake), isEmpty);
   });
 
+  testWidgets('Bonne nuit refused: back to « Bonne nuit » at once, no check left', (t) async {
+    final fake = await mount(t);
+    fake.refuse.add('script.turn_on');
+    // the connection logs the refusal: kept here, not printed
+    final logged = <String?>[];
+    final print = debugPrint;
+    debugPrint = (m, {wrapWidth}) => logged.add(m);
+    try {
+      await t.tap(find.text('Bonne nuit'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(serviceCalls(fake), hasLength(1));
+      expect(find.text('Lumières à 30\u00a0%'), findsNothing);
+      expect(find.byKey(const ValueKey('accueil-icon-check')), findsNothing);
+      expect(find.text('Bonne nuit'), findsOneWidget);
+      expect(find.byKey(const ValueKey('accueil-icon-moon')), findsOneWidget);
+    } finally {
+      debugPrint = print;
+    }
+    expect(logged, ['call_service script.turn_on failed: Bad state: refused']);
+  });
+
   testWidgets('Je pars needs a second touch within 4 s', (t) async {
     final fake = await mount(t);
     await t.tap(find.text('Je pars'));
@@ -278,6 +300,28 @@ void main() {
     expect(fill(t, 'accueil-away'), ArdoisePalette.day.surface);
   });
 
+  testWidgets('the flat emptied elsewhere inside the 4 s: no « Je pars » half-done left', (t) async {
+    final fake = await mount(t);
+    await t.tap(find.text('Je pars'));
+    await t.pump();
+    expect(find.text('Touchez encore pour partir'), findsOneWidget);
+    // set empty from a phone before the second touch
+    fake.states[away]!['state'] = 'on';
+    fake.push(away);
+    await t.pump();
+    await t.pump();
+    expect(find.text('Je rentre'), findsOneWidget);
+    await t.tap(find.text('Je rentre'));
+    await t.pump();
+    // HA says the flat is lived in again a beat later, well inside the 4 s
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Je pars'), findsOneWidget);
+    expect(find.text('Touchez encore pour partir'), findsNothing);
+    final call = serviceCalls(fake).single;
+    expect('${call['domain']}.${call['service']}', 'input_boolean.turn_off');
+    await t.pump(const Duration(seconds: 4));
+  });
+
   testWidgets('MeteoSwiss unavailable: no icon, no summary, temperature stays', (t) async {
     await mount(t, states: house(condition: 'unavailable'));
     expect(find.byType(AnimatedWeatherIcon), findsNothing);
@@ -310,6 +354,27 @@ void main() {
     expect(find.text('Touchez encore pour partir'), findsNothing);
     expect(serviceCalls(fake), isEmpty);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('no light group, or one HA cannot read: Bonne nuit is Indisponible and does nothing', (t) async {
+    final cases = {
+      'missing': house()..remove(lights),
+      'unavailable': house(light: 'unavailable'),
+      'unknown': house(light: 'unknown'),
+    };
+    for (final MapEntry(key: why, value: states) in cases.entries) {
+      final fake = await mount(t, states: states);
+      expect(find.text('Bonne nuit'), findsNothing, reason: why);
+      expect(find.descendant(of: find.byKey(const ValueKey('accueil-goodnight')), matching: find.text('Indisponible')),
+          findsOneWidget, reason: why);
+      expect(t.widget<Text>(find.text('Indisponible')).style?.color, ArdoisePalette.day.muted, reason: why);
+      await t.tap(find.text('Indisponible'));
+      await t.pump();
+      expect(find.text('Rien d’allumé'), findsNothing, reason: why);
+      expect(find.text('Lumières à 30\u00a0%'), findsNothing, reason: why);
+      expect(serviceCalls(fake), isEmpty, reason: why);
+      expect(t.takeException(), isNull, reason: why);
+    }
   });
 
   testWidgets('at night: the moon icon and the night palette', (t) async {
