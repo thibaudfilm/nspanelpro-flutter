@@ -94,6 +94,11 @@ class ArdoisePalette {
 /// Fonts ships it has no `tnum`, so its figures stay proportional all the
 /// same: a number that ticks (the clock) has to be laid out so its width
 /// changing does not move what is next to it.
+///
+/// A line given its own `height` shares what it adds to (or takes from) the
+/// font's evenly above and below, as the mockup's CSS `line-height` does;
+/// Flutter's default shares it in proportion to ascent and descent, which
+/// set the 124 px clock 7 px higher than the mockup.
 TextStyle ardoiseText({
   required double size,
   FontWeight weight = FontWeight.w400,
@@ -104,4 +109,5 @@ TextStyle ardoiseText({
   fontWeight: weight,
   color: color,
   fontFeatures: const [FontFeature.tabularFigures()],
+  leadingDistribution: TextLeadingDistribution.even,
 );

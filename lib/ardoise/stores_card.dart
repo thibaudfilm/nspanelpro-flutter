@@ -476,6 +476,10 @@ class _Pictogram extends StatelessWidget {
 }
 
 /// The mockup's slats: 5 px, 2 px apart, from the top, over the whole box.
+///
+/// Squeezed by the transform, a slat's edges fall between pixels; drawn
+/// without anti-aliasing they land on whole ones, slat or gap, as the
+/// mockup's gradient does, instead of smudging into a gray block.
 class _SlatsPainter extends CustomPainter {
   const _SlatsPainter(this.color);
   final Color color;
@@ -484,7 +488,9 @@ class _SlatsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
+    final paint = Paint()
+      ..color = color
+      ..isAntiAlias = false;
     for (var y = 0.0; y < size.height; y += _slat + _gap) {
       final h = size.height - y < _slat ? size.height - y : _slat;
       canvas.drawRect(Rect.fromLTWH(0, y, size.width, h), paint);
