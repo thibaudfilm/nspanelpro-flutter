@@ -9,6 +9,7 @@ import 'package:nspanel_app/ha/connection.dart';
 import 'package:nspanel_app/ha/states.dart';
 import 'package:nspanel_app/l10n/ha_language.dart';
 import 'package:nspanel_app/l10n/strings.dart';
+import 'package:nspanel_app/mqtt/bridge.dart';
 
 import 'connection_test.dart' show FakeHa, st;
 
@@ -77,6 +78,11 @@ List<String> _everything(Strings t) => [
   t.setupMqttUser, t.setupMqttPass, t.setupPassKept, t.setupTextSize(80, 140),
   t.setupConnect, t.setupNoProximity, t.setupProximityNow('55'), t.setupApp,
   t.setupUpdateTo('1.0.0'), t.setupCheckUpdates,
+  t.goodnight, t.lightsAt30, t.nothingOn, t.leave, t.leaveConfirm, t.comeBack,
+  t.awayMode, t.lightTitle, t.general, t.lightOff, t.lightOn, t.heatingTitle,
+  t.outside, t.inside, t.current, t.heatingOff, t.blindsTitle, t.blindOpen,
+  t.blindClosed, t.blindOpenAt('40\u00a0%'), t.blindOpening, t.blindClosing,
+  t.upTo('4°'), t.tonight('-9°'),
 ];
 
 void main() {
@@ -86,14 +92,14 @@ void main() {
     expect(langFromCode('de_AT'), Lang.de);
     expect(langFromCode('DE-ch'), Lang.de);
     expect(langFromCode('en-GB'), Lang.en);
-    expect(langFromCode('fr'), isNull);
+    expect(langFromCode('it'), isNull);
     expect(langFromCode(''), isNull);
     expect(langFromCode(null), isNull);
   });
 
-  test('every word exists in all three languages, and Dutch and German are not English', () {
+  test('every word exists in all four languages, and Dutch, German and French are not English', () {
     final en = _everything(Strings.en);
-    for (final t in [Strings.nl, Strings.de]) {
+    for (final t in [Strings.nl, Strings.de, Strings.fr]) {
       final other = _everything(t);
       expect(other.length, en.length);
       expect(other.where((s) => s.trim().isEmpty), isEmpty, reason: '${t.lang}');
@@ -120,12 +126,29 @@ void main() {
     expect(Strings.en.armIn('away'), 'Arm away');
   });
 
+  test('French', () {
+    expect(langFromCode('fr-CH'), Lang.fr);
+    const t = Strings.fr;
+    expect(t.longDate(DateTime(2026, 12, 15)), 'mardi 15 décembre');
+    expect(t.longDate(DateTime(2026, 12, 1)), 'mardi 1er décembre');
+    expect(t.shortDate(DateTime(2026, 7, 16)), 'jeu. 16 juil.');
+    expect(t.unavailable, 'Indisponible');
+    expect(t.condition('partlycloudy'), 'Éclaircies');
+    expect(t.condition('clear-night'), 'Dégagé');
+    expect(t.condition('cloudy'), 'Couvert');
+    expect(t.lightsAt30, 'Lumières à 30\u00a0%');
+    expect(t.nothingOn, 'Rien d’allumé');
+    expect(t.upTo('4°'), 'jusqu’à 4°');
+    expect(t.tonight('−9°'), '−9° cette nuit');
+    expect(PanelBridge.languageCode('Français'), 'fr');
+  });
+
   test("the panel's own language wins, then HA's, then English", () {
     Settings s({String language = '', String ha = ''}) =>
         Settings(url: 'http://x', token: 't', language: language, haLanguage: ha);
     expect(s().lang, Lang.en);
     expect(s(ha: 'nl-BE').lang, Lang.nl);
-    expect(s(ha: 'fr').lang, Lang.en, reason: 'a language we do not speak');
+    expect(s(ha: 'it').lang, Lang.en, reason: 'a language we do not speak');
     expect(s(language: 'de', ha: 'nl').lang, Lang.de);
   });
 

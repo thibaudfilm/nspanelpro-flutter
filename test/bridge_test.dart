@@ -129,15 +129,15 @@ void main() {
     );
   });
 
-  test('the language is a select: follow HA or one of three, named in their own language', () async {
+  test('the language is a select: follow HA or one of four, named in their own language', () async {
     final c = bridge.discoveryConfigs()['select/abc123/language']!;
-    expect(c['options'], ['Home Assistant', 'English', 'Nederlands', 'Deutsch']);
+    expect(c['options'], ['Home Assistant', 'English', 'Nederlands', 'Deutsch', 'Français']);
     expect(c['entity_category'], 'config');
-    for (final code in ['', 'en', 'nl', 'de']) {
+    for (final code in ['', 'en', 'nl', 'de', 'fr']) {
       expect(PanelBridge.languageCode(PanelBridge.languageOption(code)), code);
     }
-    expect(PanelBridge.languageOption('fr'), 'Home Assistant');
-    expect(PanelBridge.languageCode('Français'), isNull);
+    expect(PanelBridge.languageOption('it'), 'Home Assistant');
+    expect(PanelBridge.languageCode('Italiano'), isNull);
 
     bridge.start();
     await pumpEventQueue();
